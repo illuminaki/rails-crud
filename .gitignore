@@ -1,0 +1,29 @@
+# Rails Learning Repository - Git Ignore
+
+# This is a documentation repository, so we don't need typical Rails ignores
+# But we'll add some common ones for when users create their actual projects
+
+# Environment variables
+.env
+.env.local
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Temporary files
+*.log
+tmp/
+
+# Ignore master key for decrypting credentials and more.
+/config/master.key
+
+/app/assets/builds/*
+!/app/assets/builds/.keep
