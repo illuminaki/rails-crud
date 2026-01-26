@@ -1,4 +1,5 @@
 Rails.application.routes.draw do
+  resources :categories
   get "pages/home"
   resources :books
   devise_for :users

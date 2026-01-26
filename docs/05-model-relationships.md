@@ -1032,7 +1032,7 @@ class Student < ApplicationRecord
   has_many :completed_enrollments, -> { where(status: 'completed') }, class_name: 'Enrollment'
   has_many :completed_courses, through: :completed_enrollments, source: :course
 end
-
+valid
 class Enrollment < ApplicationRecord
   belongs_to :student
   belongs_to :course

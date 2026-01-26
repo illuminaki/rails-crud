@@ -180,8 +180,8 @@ end
 # URL
 /\A(http|https):\/\/[a-z0-9]+([\-\.]{1}[a-z0-9]+)*\.[a-z]{2,5}(:[0-9]{1,5})?(\/.*)?\z/ix
 
-# Código postal México
-/\A\d{5}\z/
+# Código postal Colombia 
+/\A\d{6}\z/
 
 # ISBN-13
 /\A97[89]\d{10}\z/

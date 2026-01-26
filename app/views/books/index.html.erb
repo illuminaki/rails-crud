@@ -5,9 +5,116 @@
     <p class="py-2 px-3 bg-green-50 mb-5 text-green-500 font-medium rounded-md inline-block" id="notice"><%= notice %></p>
   <% end %>
 
-  <div class="flex justify-between items-center">
+  <div class="flex justify-between items-center mb-6">
     <h1 class="font-bold text-4xl">Books</h1>
     <%= link_to "New book", new_book_path, class: "rounded-md px-3.5 py-2.5 bg-blue-600 hover:bg-blue-500 text-white block font-medium" %>
+  </div>
+
+  <!-- ESTADISTICAS USANDO SCOPES -->
+  <div class="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6">
+    <div class="bg-blue-50 rounded-lg p-4 text-center">
+      <p class="text-2xl font-bold text-blue-600"><%= @stats[:total] %></p>
+      <p class="text-sm text-blue-800">Total Books</p>
+    </div>
+    <div class="bg-green-50 rounded-lg p-4 text-center">
+      <p class="text-2xl font-bold text-green-600"><%= @stats[:this_week] %></p>
+      <p class="text-sm text-green-800">This Week</p>
+    </div>
+    <div class="bg-purple-50 rounded-lg p-4 text-center">
+      <p class="text-2xl font-bold text-purple-600"><%= @stats[:this_month] %></p>
+      <p class="text-sm text-purple-800">This Month</p>
+    </div>
+    <div class="bg-orange-50 rounded-lg p-4 text-center">
+      <p class="text-2xl font-bold text-orange-600"><%= @stats[:with_categories] %></p>
+      <p class="text-sm text-orange-800">With Categories</p>
+    </div>
+    <div class="bg-red-50 rounded-lg p-4 text-center">
+      <p class="text-2xl font-bold text-red-600"><%= @stats[:without_categories] %></p>
+      <p class="text-sm text-red-800">No Categories</p>
+    </div>
+  </div>
+
+  <!-- FILTROS Y BUSQUEDA (usan scopes en el controller) -->
+  <div class="bg-gray-50 rounded-lg p-4 mb-6">
+    <h3 class="font-semibold text-gray-700 mb-3">Filters and Search</h3>
+    
+    <%= form_with url: books_path, method: :get, class: "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-4" do %>
+      
+      <!-- Busqueda: usa scope :search -->
+      <div class="lg:col-span-2">
+        <label class="block text-sm font-medium text-gray-600 mb-1">Search</label>
+        <%= text_field_tag :q, params[:q], placeholder: "Title, author or description...", class: "w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 text-sm p-2 border" %>
+      </div>
+      
+      <!-- Filtro por categoria: usa joins con categories -->
+      <div>
+        <label class="block text-sm font-medium text-gray-600 mb-1">Category</label>
+        <%= select_tag :category_id, options_from_collection_for_select(@categories, :id, :name, params[:category_id]), include_blank: "All Categories", class: "w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 text-sm p-2 border" %>
+      </div>
+      
+      <!-- Filtro por ano: usa scope :published_in -->
+      <div>
+        <label class="block text-sm font-medium text-gray-600 mb-1">Year</label>
+        <%= select_tag :year, options_for_select(@years.map { |y| [y, y] }, params[:year]), include_blank: "All Years", class: "w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 text-sm p-2 border" %>
+      </div>
+      
+      <!-- Filtro por tiempo: usa scopes :created_today, :created_this_week, :created_this_month -->
+      <div>
+        <label class="block text-sm font-medium text-gray-600 mb-1">Time</label>
+        <%= select_tag :time_filter, options_for_select([["All Time", ""], ["Today", "today"], ["This Week", "week"], ["This Month", "month"]], params[:time_filter]), class: "w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 text-sm p-2 border" %>
+      </div>
+      
+      <!-- Ordenamiento: usa scopes :recent, :oldest, :alphabetical -->
+      <div>
+        <label class="block text-sm font-medium text-gray-600 mb-1">Sort By</label>
+        <%= select_tag :sort, options_for_select([["Most Recent", "recent"], ["Oldest First", "oldest"], ["Alphabetical", "alphabetical"], ["Year (Newest)", "year_desc"], ["Year (Oldest)", "year_asc"]], params[:sort]), class: "w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 text-sm p-2 border" %>
+      </div>
+      
+      <!-- Botones -->
+      <div class="lg:col-span-6 flex gap-2 justify-end">
+        <%= link_to "Clear Filters", books_path, class: "rounded-md px-4 py-2 bg-gray-200 hover:bg-gray-300 text-gray-700 font-medium text-sm" %>
+        <%= submit_tag "Apply Filters", class: "rounded-md px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white font-medium text-sm cursor-pointer" %>
+      </div>
+    <% end %>
+  </div>
+
+  <!-- FILTROS ACTIVOS -->
+  <% if params[:q].present? || params[:category_id].present? || params[:year].present? || params[:time_filter].present? %>
+    <div class="mb-4 flex flex-wrap gap-2 items-center">
+      <span class="text-sm text-gray-600">Active filters:</span>
+      <% if params[:q].present? %>
+        <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+          Search: "<%= params[:q] %>"
+          <%= link_to "x", books_path(request.query_parameters.except(:q)), class: "ml-1 text-blue-600 hover:text-blue-800" %>
+        </span>
+      <% end %>
+      <% if params[:category_id].present? %>
+        <% cat = Category.find_by(id: params[:category_id]) %>
+        <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
+          Category: <%= cat&.name %>
+          <%= link_to "x", books_path(request.query_parameters.except(:category_id)), class: "ml-1 text-green-600 hover:text-green-800" %>
+        </span>
+      <% end %>
+      <% if params[:year].present? %>
+        <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-purple-100 text-purple-800">
+          Year: <%= params[:year] %>
+          <%= link_to "x", books_path(request.query_parameters.except(:year)), class: "ml-1 text-purple-600 hover:text-purple-800" %>
+        </span>
+      <% end %>
+      <% if params[:time_filter].present? %>
+        <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-orange-100 text-orange-800">
+          Time: <%= params[:time_filter].titleize %>
+          <%= link_to "x", books_path(request.query_parameters.except(:time_filter)), class: "ml-1 text-orange-600 hover:text-orange-800" %>
+        </span>
+      <% end %>
+    </div>
+  <% end %>
+
+  <!-- RESULTADOS -->
+  <div class="flex items-center justify-between mb-4">
+    <p class="text-sm text-gray-600">
+      Showing <strong><%= @books.count %></strong> book(s)
+    </p>
   </div>
 
   <div id="books" class="min-w-full divide-y divide-gray-200 space-y-5">
@@ -23,7 +130,22 @@
         </div>
       <% end %>
     <% else %>
-      <p class="text-center my-10">No books found.</p>
+      <div class="text-center py-12">
+        <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+        </svg>
+        <h3 class="mt-2 text-sm font-medium text-gray-900">No books found</h3>
+        <p class="mt-1 text-sm text-gray-500">
+          <% if params[:q].present? || params[:category_id].present? || params[:year].present? || params[:time_filter].present? %>
+            Try adjusting your filters or search terms.
+          <% else %>
+            Get started by creating a new book.
+          <% end %>
+        </p>
+        <div class="mt-6">
+          <%= link_to "New Book", new_book_path, class: "inline-flex items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-500" %>
+        </div>
+      </div>
     <% end %>
   </div>
 </div>
